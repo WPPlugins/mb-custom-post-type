@@ -1,10 +1,10 @@
 === MB Custom Post Type ===
-Contributors: rilwis, duc88b, fitwp
+Contributors: metabox, rilwis, duc88b, fitwp
 Donate link: http://www.deluxeblogtips.com/donate
 Tags: cms, custom, custom post types, custom post type, cpt, post, post types, post type, types
 Requires at least: 4.3
 Tested up to: 4.3.1
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 
 Create and manage custom post types with an easy-to-use interface in WordPress.
@@ -16,6 +16,8 @@ Create and manage custom post types with an easy-to-use interface in WordPress.
 The plugin allows you to handle all post type's arguments such as menu labels, admin bar label, exclude from search, disable archive page, etc. just in minutes. You don't need to write custom PHP code to register custom post types anymore (using function `register_post_type()`).
 
 Using MB Custom Post Type, you will be able to craft the WordPress admin and turn it into a professional Content Management Systems.
+
+Consider using [MB Custom Taxonomy](https://wordpress.org/plugins/mb-custom-taxonomy/) to create and manage custom taxonomies with similar interface.
 
 **Video demo**:
 
@@ -40,12 +42,14 @@ This plugin is a free extension of [Meta Box](https://metabox.io) plugin, which 
 You need to install [Meta Box](https://metabox.io) plugin first
 
 - Go to Plugins | Add New and search for Meta Box
-- Click Install to install the plugin
+- Click **Install Now** button to install the plugin
+- After installing, click **Activate Plugin** to activate the plugin
 
 Install **MB Custom Post Type** extension
 
 - Go to **Plugins | Add New** and search for **MB Custom Post Type**
-- Click **Install** to install the plugin
+- Click **Install Now** button to install the plugin
+- After installing, click **Activate Plugin** to activate the plugin
 
 == Frequently Asked Questions ==
 
@@ -54,6 +58,10 @@ Install **MB Custom Post Type** extension
 2. Edit custom post type
 
 == Changelog ==
+
+= 1.0.2 =
+
+- Improvement: user custom code to load plugin dependency for smaller footprint
 
 = 1.0.0 =
 
