@@ -4,8 +4,6 @@
  *
  * @package    Meta Box
  * @subpackage MB Custom Post Type
- * @author     Doan Manh Duc
- * @author     Tran Ngoc Tuan Anh <rilwis@gmail.com>
  */
 
 /**
@@ -14,11 +12,40 @@
 class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 
 	/**
+	 * Post type register object.
+	 *
+	 * @var MB_CPT_Post_Type_Register
+	 */
+	protected $register;
+
+	/**
+	 * Encoder object.
+	 *
+	 * @var MB_CPT_Encoder_Interface
+	 */
+	protected $encoder;
+
+	/**
+	 * Class MB_CPT_Post_Type_Edit constructor.
+	 *
+	 * @param string                    $post_type Post type name.
+	 * @param MB_CPT_Post_Type_Register $register  Post type register object.
+	 * @param MB_CPT_Encoder_Interface  $encoder   Encoder object.
+	 */
+	public function __construct( $post_type, MB_CPT_Post_Type_Register $register, MB_CPT_Encoder_Interface $encoder ) {
+		parent::__construct( $post_type );
+
+		$this->register = $register;
+		$this->encoder = $encoder;
+	}
+
+	/**
 	 * List of Javascript variables.
 	 *
 	 * @return array
 	 */
 	public function js_vars() {
+		// @codingStandardsIgnoreStart
 		return array(
 			'menu_name'          => '%name%',
 			'name_admin_bar'     => '%singular_name%',
@@ -33,12 +60,13 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 			'not_found_in_trash' => __( 'No %name% found in Trash', 'mb-custom-post-type' ),
 			'parent_item_colon'  => __( 'Parent %singular_name%', 'mb-custom-post-type' ),
 		);
+		// @codingStandardsIgnoreEnd
 	}
 
 	/**
-	 * Register meta boxes for add/edit mb-post-type page
+	 * Register meta boxes for add/edit mb-post-type page.
 	 *
-	 * @param array $meta_boxes
+	 * @param array $meta_boxes Meta boxes.
 	 *
 	 * @return array
 	 */
@@ -65,6 +93,7 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 				'type' => 'text',
 			),
 		);
+
 		$labels_fields   = array(
 			array(
 				'name'        => __( 'Menu name', 'mb-custom-post-type' ),
@@ -139,6 +168,7 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 				'placeholder' => __( 'The parent text', 'mb-custom-post-type' ),
 			),
 		);
+
 		$advanced_fields = array(
 			array(
 				'name'        => __( 'Description', 'mb-custom-post-type' ),
@@ -271,7 +301,28 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 			),
 		);
 
-		// Basic settings
+		$code_fields = array(
+			array(
+				'name' => __( 'Function name', 'mb-custom-post-type' ),
+				'id'   => 'function_name',
+				'type' => 'text',
+				'std'  => 'your_prefix_register_post_type',
+			),
+			array(
+				'name' => __( 'Text domain', 'mb-custom-post-type' ),
+				'id'   => 'text_domain',
+				'type' => 'text',
+				'std'  => 'text-domain',
+			),
+			array(
+				'name' => __( 'Code', 'mb-custom-post-type' ),
+				'id'   => 'code',
+				'type' => 'custom-html',
+				'callback' => array( $this, 'generated_code_html' ),
+			),
+		);
+
+		// Basic settings.
 		$meta_boxes[] = array(
 			'id'         => 'basic-settings',
 			'title'      => __( 'Basic Settings', 'mb-custom-post-type' ),
@@ -312,7 +363,7 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 			),
 		);
 
-		// Labels settings
+		// Labels settings.
 		$meta_boxes[] = array(
 			'id'     => 'label-settings',
 			'title'  => __( 'Labels Settings', 'mb-custom-post-type' ),
@@ -320,7 +371,7 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 			'fields' => $labels_fields,
 		);
 
-		// Advanced settings
+		// Advanced settings.
 		$meta_boxes[] = array(
 			'id'     => 'advanced-settings',
 			'title'  => __( 'Advanced Settings', 'mb-custom-post-type' ),
@@ -328,7 +379,7 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 			'fields' => $advanced_fields,
 		);
 
-		// Supports
+		// Supports.
 		$meta_boxes[] = array(
 			'id'       => 'supports',
 			'title'    => __( 'Supports', 'mb-custom-post-type' ),
@@ -346,6 +397,7 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 						'thumbnail'       => __( 'Thumbnail', 'mb-custom-post-type' ),
 						'excerpt'         => __( 'Excerpt', 'mb-custom-post-type' ),
 						'trackbacks'      => __( 'Trackbacks', 'mb-custom-post-type' ),
+						'custom-fields'   => __( 'Custom fields', 'mb-custom-post-type' ),
 						'comments'        => __( 'Comments', 'mb-custom-post-type' ),
 						'revisions'       => __( 'Revisions', 'mb-custom-post-type' ),
 						'page-attributes' => __( 'Page Attributes', 'mb-custom-post-type' ),
@@ -355,7 +407,7 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 			),
 		);
 
-		// Default taxonomies
+		// Default taxonomies.
 		$meta_boxes[] = array(
 			'id'       => 'taxonomies',
 			'title'    => __( 'Default Taxonomies', 'mb-custom-post-type' ),
@@ -370,14 +422,22 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 						'category' => __( 'Category', 'mb-custom-post-type' ),
 						'post_tag' => __( 'Tag', 'mb-custom-post-type' ),
 					),
-					'desc'    => sprintf( __( 'Add default taxonomies to post type. For custom taxonomies, please <a href="%s">click here</a>.', 'mb-custom-post-type' ), admin_url( 'edit.php?post_type=mb-taxonomy' ) ),
+					// translators: %s: Link to edit taxonomies page.
+					'desc'    => sprintf( __( 'Add default taxonomies to post type. For custom taxonomies, please <a href="%s" target="_blank">click here</a>.', 'mb-custom-post-type' ), admin_url( 'edit.php?post_type=mb-taxonomy' ) ),
 				),
 			),
 		);
 
+		$meta_boxes[] = array(
+			'id'         => 'generated-code',
+			'title'      => __( 'Generated code', 'mb-custom-post-type' ),
+			'post_types' => array( 'mb-post-type' ),
+			'fields'     => $code_fields,
+		);
+
 		$fields = array_merge( $basic_fields, $labels_fields, $advanced_fields );
 
-		// Add ng-model attribute to all fields
+		// Add ng-model attribute to all fields.
 		foreach ( $fields as $field ) {
 			if ( ! empty( $field['id'] ) ) {
 				add_filter( 'rwmb_' . $field['id'] . '_html', array( $this, 'modify_field_html' ), 10, 3 );
@@ -390,14 +450,14 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 	/**
 	 * Modify html output of field
 	 *
-	 * @param string $html
-	 * @param array $field
-	 * @param string $meta
+	 * @param string $html  HTML out put of the field.
+	 * @param array  $field Field parameters.
+	 * @param string $meta  Meta value.
 	 *
 	 * @return string
 	 */
 	public function modify_field_html( $html, $field, $meta ) {
-		// Labels
+		// Labels.
 		if ( 0 === strpos( $field['id'], 'label_' ) ) {
 			$model = substr( $field['id'], 6 );
 			$html  = str_replace( '>', sprintf(
@@ -405,18 +465,16 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 				$model,
 				$model,
 				$meta,
-				in_array( $model, array( 'name', 'singular_name' ) ) ? ' ng-change="updateLabels()"' : ''
+				in_array( $model, array( 'name', 'singular_name' ), true ) ? ' ng-change="updateLabels()"' : ''
 			), $html );
 			$html  = preg_replace( '/value="(.*?)"/', 'value="{{labels.' . $model . '}}"', $html );
-		} // End if().
-		elseif ( 'args_post_type' == $field['id'] ) {
+		} elseif ( 'args_post_type' === $field['id'] ) {
 			$html = str_replace( '>', sprintf(
 				' ng-model="post_type" ng-init="post_type=\'%s\'">',
 				$meta
 			), $html );
 			$html = preg_replace( '/value="(.*?)"/', 'value="{{post_type}}"', $html );
-		} // Menu icons
-		elseif ( 'args_menu_icon' == $field['id'] ) {
+		} elseif ( 'args_menu_icon' === $field['id'] ) {
 			$html  = '';
 			$icons = mb_cpt_get_dashicons();
 			foreach ( $icons as $icon ) {
@@ -425,7 +483,7 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 						<i class="wp-menu-image dashicons-before %s"></i>
 						<input type="radio" name="args_menu_icon" value="%s" class="hidden"%s>
 					</label>',
-					$icon == $meta ? ' active' : '',
+					$icon === $meta ? ' active' : '',
 					$icon,
 					$icon,
 					checked( $icon, $meta, false )
@@ -434,5 +492,26 @@ class MB_CPT_Post_Type_Edit extends MB_CPT_Base_Edit {
 		}
 
 		return $html;
+	}
+
+	/**
+	 * Print generated code textarea.
+	 *
+	 * @return string
+	 */
+	public function generated_code_html() {
+		$post_id = get_the_ID();
+		list( $labels, $args ) = $this->register->get_post_type_data( $post_id );
+		$post_type_data = $this->register->set_up_post_type( $labels, $args );
+
+		$encode_data = array(
+			'function_name'  => get_post_meta( $post_id, 'function_name', true ),
+			'text_domain'    => get_post_meta( $post_id, 'text_domain', true ),
+			'post_type'      => $args['post_type'],
+			'post_type_data' => $post_type_data,
+		);
+		$encoded_string = $this->encoder->encode( $encode_data );
+
+		return '<div id="generated-code"><pre><code class="php">' . esc_textarea( $encoded_string ) . '</code></pre></div>';
 	}
 }

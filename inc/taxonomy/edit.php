@@ -13,11 +13,40 @@
 class MB_CPT_Taxonomy_Edit extends MB_CPT_Base_Edit {
 
 	/**
+	 * Taxonomy register object.
+	 *
+	 * @var MB_CPT_Taxonomy_Register
+	 */
+	protected $register;
+
+	/**
+	 * Encoder object.
+	 *
+	 * @var MB_CPT_Encoder_Interface
+	 */
+	protected $encoder;
+
+	/**
+	 * Class MB_CPT_Taxonomy_Edit constructor.
+	 *
+	 * @param string                   $taxonomy Post type name.
+	 * @param MB_CPT_Taxonomy_Register $register Post type register object.
+	 * @param MB_CPT_Encoder_Interface $encoder  Encoder object.
+	 */
+	public function __construct( $taxonomy, MB_CPT_Taxonomy_Register $register, MB_CPT_Encoder_Interface $encoder ) {
+		parent::__construct( $taxonomy );
+
+		$this->register = $register;
+		$this->encoder = $encoder;
+	}
+
+	/**
 	 * List of Javascript variables.
 	 *
 	 * @return array
 	 */
 	public function js_vars() {
+		// @codingStandardsIgnoreStart
 		return array(
 			'menu_name'                  => '%name%',
 			'all_items'                  => __( 'All %name%', 'mb-custom-post-type' ),
@@ -35,12 +64,13 @@ class MB_CPT_Taxonomy_Edit extends MB_CPT_Base_Edit {
 			'choose_from_most_used'      => __( 'Choose most used %name%', 'mb-custom-post-type' ),
 			'not_found'                  => __( 'No %name% found', 'mb-custom-post-type' ),
 		);
+		// @codingStandardsIgnoreEnd
 	}
 
 	/**
 	 * Register meta boxes for add/edit mb-taxonomy page
 	 *
-	 * @param array $meta_boxes
+	 * @param array $meta_boxes Custom meta boxes.
 	 * @return array
 	 */
 	public function register_meta_boxes( $meta_boxes ) {
@@ -188,6 +218,13 @@ class MB_CPT_Taxonomy_Edit extends MB_CPT_Base_Edit {
 				'desc' => __( 'Whether taxonomy is available for selection in navigation menus.', 'mb-custom-post-type' ),
 			),
 			array(
+				'name' => __( 'Show in editor page?', 'mb-custom-taxonomy' ),
+				'id'   => $args_prefix . 'meta_box_cb',
+				'type' => 'checkbox',
+				'std'  => 1,
+				'desc' => __( 'Whether to show the on the editor page.', 'mb-custom-taxonomy' ),
+			),
+			array(
 				'name' => __( 'Show tag cloud?', 'mb-custom-post-type' ),
 				'id'   => $args_prefix . 'show_tagcloud',
 				'type' => 'checkbox',
@@ -240,7 +277,28 @@ class MB_CPT_Taxonomy_Edit extends MB_CPT_Base_Edit {
 			),
 		);
 
-		// Basic settings
+		$code_fields = array(
+			array(
+				'name' => __( 'Function name', 'mb-custom-post-type' ),
+				'id'   => 'function_name',
+				'type' => 'text',
+				'std'  => 'your_prefix_register_taxonomy',
+			),
+			array(
+				'name' => __( 'Text domain', 'mb-custom-post-type' ),
+				'id'   => 'text_domain',
+				'type' => 'text',
+				'std'  => 'text-domain',
+			),
+			array(
+				'name' => __( 'Code', 'mb-custom-post-type' ),
+				'id'   => 'code',
+				'type' => 'custom-html',
+				'callback' => array( $this, 'generated_code_html' ),
+			),
+		);
+
+		// Basic settings.
 		$meta_boxes[] = array(
 			'id'         => 'basic-settings',
 			'title'      => __( 'Basic Settings', 'mb-custom-post-type' ),
@@ -281,7 +339,7 @@ class MB_CPT_Taxonomy_Edit extends MB_CPT_Base_Edit {
 			),
 		);
 
-		// Labels settings
+		// Labels settings.
 		$meta_boxes[] = array(
 			'id'         => 'label-settings',
 			'title'      => __( 'Labels Settings', 'mb-custom-post-type' ),
@@ -289,7 +347,7 @@ class MB_CPT_Taxonomy_Edit extends MB_CPT_Base_Edit {
 			'fields'     => $labels_fields,
 		);
 
-		// Advanced settings
+		// Advanced settings.
 		$meta_boxes[] = array(
 			'id'         => 'advanced-settings',
 			'title'      => __( 'Advanced Settings', 'mb-custom-post-type' ),
@@ -297,7 +355,14 @@ class MB_CPT_Taxonomy_Edit extends MB_CPT_Base_Edit {
 			'fields'     => $advanced_fields,
 		);
 
-		// Post types
+		$meta_boxes[] = array(
+			'id'         => 'generated-code',
+			'title'      => __( 'Generated code', 'mb-custom-post-type' ),
+			'post_types' => array( 'mb-taxonomy' ),
+			'fields'     => $code_fields,
+		);
+
+		// Post types.
 		$options    = array();
 		$post_types = get_post_types( '', 'objects' );
 		unset( $post_types['mb-taxonomy'], $post_types['revision'], $post_types['nav_menu_item'] );
@@ -320,7 +385,7 @@ class MB_CPT_Taxonomy_Edit extends MB_CPT_Base_Edit {
 
 		$fields = array_merge( $basic_fields, $labels_fields, $advanced_fields );
 
-		// Add ng-model attribute to all fields
+		// Add ng-model attribute to all fields.
 		foreach ( $fields as $field ) {
 			if ( ! empty( $field['id'] ) ) {
 				add_filter( 'rwmb_' . $field['id'] . '_html', array( $this, 'modify_field_html' ), 10, 3 );
@@ -333,14 +398,14 @@ class MB_CPT_Taxonomy_Edit extends MB_CPT_Base_Edit {
 	/**
 	 * Modify html output of field
 	 *
-	 * @param string $html
-	 * @param array  $field
-	 * @param string $meta
+	 * @param string $html  HTML out put of the field.
+	 * @param array  $field Field parameters.
+	 * @param string $meta  Meta value.
 	 *
 	 * @return string
 	 */
 	public function modify_field_html( $html, $field, $meta ) {
-		// Labels
+		// Labels.
 		if ( 0 === strpos( $field['id'], 'label_' ) ) {
 			$model = substr( $field['id'], 6 );
 			$html  = str_replace( '>', sprintf(
@@ -348,11 +413,10 @@ class MB_CPT_Taxonomy_Edit extends MB_CPT_Base_Edit {
 				$model,
 				$model,
 				$meta,
-				in_array( $model, array( 'name', 'singular_name' ) ) ? ' ng-change="updateLabels()"' : ''
+				in_array( $model, array( 'name', 'singular_name' ), true ) ? ' ng-change="updateLabels()"' : ''
 			), $html );
 			$html  = preg_replace( '/value="(.*?)"/', 'value="{{labels.' . $model . '}}"', $html );
-		} // End if().
-		elseif ( 'args_taxonomy' == $field['id'] ) {
+		} elseif ( 'args_taxonomy' === $field['id'] ) {
 			$html = str_replace( '>', sprintf(
 				' ng-model="taxonomy" ng-init="taxonomy=\'%s\'">',
 				$meta
@@ -360,5 +424,26 @@ class MB_CPT_Taxonomy_Edit extends MB_CPT_Base_Edit {
 			$html = preg_replace( '/value="(.*?)"/', 'value="{{taxonomy}}"', $html );
 		}
 		return $html;
+	}
+
+	/**
+	 * Print generated code textarea.
+	 *
+	 * @return string
+	 */
+	public function generated_code_html() {
+		$post_id = get_the_ID();
+		list( $labels, $args ) = $this->register->get_taxonomy_data( $post_id );
+		$taxonomy_data = $this->register->set_up_taxonomy( $labels, $args );
+
+		$encode_data = array(
+			'function_name' => get_post_meta( $post_id, 'function_name', true ),
+			'text_domain'   => get_post_meta( $post_id, 'text_domain', true ),
+			'taxonomy'      => $args['taxonomy'],
+			'taxonomy_data' => $taxonomy_data,
+		);
+		$encoded_string = $this->encoder->encode( $encode_data );
+
+		return '<div id="generated-code"><pre><code class="php">' . esc_textarea( $encoded_string ) . '</code></pre></div>';
 	}
 }
